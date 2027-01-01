@@ -163,7 +163,7 @@ dialog{max-width:min(320px,90vw)}
 <div id="msg" role="status"></div>
 <div id="bar" class="off"><button id="up" aria-label="올려"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z" fill="currentColor"/></svg></button><button id="down" aria-label="내려"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 3 4h18z" fill="currentColor"/></svg></button></div>
 </div></div></main>
-<footer>© FiveFeverFiber<br>2027-01-01 · ver.2.27</footer>
+<footer>© FiveFeverFiber<br>2027-01-01 · ver.2.28</footer>
 <dialog id="dlg"><form method="dialog">방향 <select id="sel"><option>RS</option><option>WS</option></select> <button value="ok">저장</button> <button value="no">취소</button></form></dialog>
 <script id="saved" type="application/json"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -202,12 +202,12 @@ async function setTab(m){
 // 새 도안: 차트는 인식된 부분 최하단, 서술형은 최상단 글줄
 function autoPlace(){
   S.x=0;S.w=NW;const text=S.mode==='text',L=text?tlines(225):lines(225);
-  if(!L.length&&text){small();S.ty=NH*.1}
+  if(!L.length&&text)S.ty=NH*.1;
   if(!L.length)return say('글씨나 차트를 찾지 못했어요. 꾹 눌러 옮겨 주세요.');
   const big=L.filter(l=>l[1]-l[0]>NH*.02);
   const b=text?L[0]:(big.length?big[big.length-1]:L[L.length-1]);
   S.x=Math.max(0,Math.floor(b[2]-2));S.w=Math.ceil(Math.min(NW,b[3]+2)-S.x);
-  if(text){S.x=Math.max(0,Math.floor(Math.min(...L.map(l=>l[2]))-2));S.w=Math.ceil(Math.min(NW,Math.max(...L.map(l=>l[3]))+2)-S.x);snap(b,true);const p=L.slice(1).map((l,k)=>(l[0]+l[1]-L[k][0]-L[k][1])/2).sort((a,b)=>a-b)[(L.length-1)>>1];if(p>0&&p<=NH*.06){S.lh=+p.toFixed(2);S.ty=(b[0]+b[1]-p)/2}}
+  if(text){S.x=Math.max(0,Math.floor(Math.min(...L.map(l=>l[2]))-2));S.w=Math.ceil(Math.min(NW,Math.max(...L.map(l=>l[3]))+2)-S.x);snap(b)}
   else S.base=b[1]+S.i*S.h;
 }
 async function render(){
@@ -216,15 +216,15 @@ async function render(){
   if(pdf){page=await pdf.getPage(S.view);const v=page.getViewport({scale:1});NW=v.width;NH=v.height}
   else{NW=img.naturalWidth;NH=img.naturalHeight}
   if(my!==seq)return;
-  if(!S.h){S.h=+(NH/30).toFixed(1);S.base=NH*.9;S.x=0;S.w=+NW.toFixed(1);keep()}
+  if(!S.h){S.h=6;S.base=NH*.9;S.x=0;S.w=+NW.toFixed(1);keep()}
   const K=7.5/595*16.5,vw=$('view').offsetWidth-4,vh=$('view').offsetHeight-4;
-  scale=Math.min(vw/(NW*(1+K)),vh/NH);const cw=NW*scale;
+  scale=Math.min(vw/(NW*(1+K)),vh/NH)*zoom;const cw=NW*scale;
   // 기록 글씨: A4 폭에서 7.5pt 비율
   $('notes').style.width=cw*K+'px';$('notes').style.fontSize=cw*7.5/595+'px';
-  const sh=$('sheet');sh.style.width=cw+'px';sh.style.height=NH*scale+'px';
+  const sh=$('sheet');sh.style.width=cw+'px';sh.style.height=NH*scale+'px';rz=zoom;apply();
   if(pdf){
     // DPR×줌 반영, iOS 캔버스 한도 1600만 픽셀 이내
-    const k=Math.min(scale*zoom*(devicePixelRatio||1),Math.sqrt(16e6/(NW*NH)));
+    const k=Math.min(scale*(devicePixelRatio||1),Math.sqrt(16e6/(NW*NH)));
     const c=document.createElement('canvas'),v=page.getViewport({scale:k});c.width=v.width;c.height=v.height;
     if(task)task.cancel();
     task=page.render({canvasContext:c.getContext('2d'),viewport:v});
@@ -275,9 +275,9 @@ function small(){S.lh=+(10/scale).toFixed(2);S.gap=+(14/scale).toFixed(2)}
 function snap(b,size){if(size)S.lh=+((b[1]-b[0])*1.3).toFixed(1);S.ty=(b[0]+b[1]-S.lh)/2}
 async function step(d){
   if(S.view!==S.page){S.view=S.page;await render()}
-  S.ty+=d*S.lh;
+  const prev=S.ty;S.ty+=d*S.lh;
   const out=d>0?S.ty+S.lh/2>NH:S.ty+S.lh/2<0;
-  if(out&&pdf&&S.page+d>0&&S.page+d<=pdf.numPages){S.page+=d;S.view=S.page;await render();S.ty=d>0?0:NH-S.lh}
+  if(out&&pdf&&S.page+d>0&&S.page+d<=pdf.numPages){leave();S.pos[S.page].ty=prev;S.page+=d;S.view=S.page;await render();S.ty=d>0?0:NH-S.lh}
 }
 function guide(){
   $('guide').innerHTML=[1,2,3].map(k=>`<div style="left:${S.x*scale}px;width:${S.w*scale}px;top:${(S.ty+S.gap*k)*scale}px"></div>`).join('');
@@ -286,7 +286,7 @@ function guide(){
 function draw(){
   if(!S)return;
   S.x=0;S.w=NW;
-  if(!S.lh)Object.assign(S,{lh:+(NH/45).toFixed(1),gap:+(NH/35).toFixed(1),ty:NH*.1,auto:true});
+  if(!S.lh)Object.assign(S,{lh:6,gap:+(NH/35).toFixed(1),ty:NH*.1,auto:true});
   $('auto').checked=S.auto;
   for(const k of ['gap','lh','ty'])if(document.activeElement!==$(k))$(k).value=+S[k].toFixed(1);
   $('gr').max=Math.ceil(NH/8);$('gr').value=S.gap;
@@ -302,15 +302,15 @@ function draw(){
   $('hr').max=Math.ceil(NH/5);$('hr').value=S.h;
   $('pg').hidden=!pdf||pdf.numPages<2;if(pdf)$('pn').textContent=`${S.view}/${pdf.numPages}`;
 }
-let px=0,py=0,zt;
+let px=0,py=0,zt,rz=1;
 function apply(){
   const v=$('view'),st=$('stage'),fix=(p,size,box)=>size<=box?(box-size)/2:Math.min(0,Math.max(box-size,p));
-  px=fix(px,st.offsetWidth*zoom,v.clientWidth);py=fix(py,st.offsetHeight*zoom,v.clientHeight);
-  st.style.transform=`translate(${px}px,${py}px) scale(${zoom})`;
+  px=fix(px,st.offsetWidth*zoom/rz,v.clientWidth);py=fix(py,st.offsetHeight*zoom/rz,v.clientHeight);
+  st.style.transform=`translate(${px}px,${py}px) scale(${zoom/rz})`;
 }
 function zoomAt(x,y,n){n=Math.min(6,Math.max(1,n));px=x-(x-px)*n/zoom;py=y-(y-py)*n/zoom;zoom=n;apply();clearTimeout(zt);zt=setTimeout(render,250)}
 // 확대 상태에서 형광펜이 화면 밖이면 따라가기
-function follow(){if(!S||S.view!==S.page)return;const h=$('view').clientHeight,y=cy()*scale*zoom;if(py+y<30||py+y>h-30)py=h/2-y;apply()}
+function follow(){if(!S||S.view!==S.page)return;const h=$('view').clientHeight,y=cy()*scale*zoom/rz;if(py+y<30||py+y>h-30)py=h/2-y;apply()}
 function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}.${z(d.getMonth()+1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`}
 function ask(msg,val){return new Promise(res=>{
   const d=document.createElement('dialog');
@@ -396,7 +396,12 @@ $('lh').onchange=e=>edit(()=>S.lh=Math.max(1,+e.target.value||1));
 $('auto').onchange=e=>edit(()=>S.auto=e.target.checked);
 const line=async d=>{if(!S||busy)return;busy=true;await step(d);keep();draw();follow();busy=false};
 $('lu').onclick=()=>line(-1);$('ld').onclick=()=>line(1);
-const turn=d=>{const n=S.view+d;if(n>0&&n<=pdf.numPages){S.view=n;keep();render()}};
+function leave(){(S.pos=S.pos||{})[S.page]={top:S.base-(S.i+1)*S.h,ty:S.ty}}
+async function turn(d){
+  const n=S.view+d;if(!pdf||busy||n<1||n>pdf.numPages)return;busy=true;
+  leave();S.page=S.view=n;const p=S.pos[n];if(p){S.base=p.top+(S.i+1)*S.h;S.ty=p.ty}
+  await render();if(!p)autoPlace();keep();draw();follow();busy=false;
+}
 $('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
 
 
@@ -423,7 +428,7 @@ $('file').onchange=e=>pick(e,false);$('hfile').onchange=e=>pick(e,true);
 $('save').onclick=()=>{
   if(!S)return say('저장할 도안이 없어요');
   const day=stamp().slice(0,10);
-  S.vn=Math.max(saved.d===day?saved.n:0,S.vd===day?S.vn:0,day==='2027.01.01'?27:0)+1;S.vd=day;saved={d:day,n:S.vn};
+  S.vn=Math.max(saved.d===day?saved.n:0,S.vd===day?S.vn:0,day==='2027.01.01'?28:0)+1;S.vd=day;saved={d:day,n:S.vn};
   const json=JSON.stringify(S).replace(/</g,'\\u003c');
   const out=SRC.replace(/(<script id="saved" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/html'}));
