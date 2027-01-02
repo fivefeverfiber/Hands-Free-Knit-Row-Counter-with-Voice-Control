@@ -133,6 +133,7 @@ button,.btn,input,#mic,#mic.on,#bar #up,#bar #down{border-color:var(--line)}
 #main .row{padding-bottom:10px}
 #note{white-space:nowrap;line-height:1.1;border:0;padding:0}
 #fn{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right;font-size:11px}
+@media(max-width:620px){#main .row #fn{flex:1 0 100%;order:9;height:14px;line-height:14px}}
 #colors{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}#colors b{grid-column:1/-1;font-size:12px;font-weight:500}
 #colors button{height:28px;padding:0;border-radius:50%}
 #mic,#mic.on,#hand,#lock,#menu{width:32px;height:32px;padding:0;flex:none}
@@ -164,7 +165,7 @@ dialog{max-width:min(320px,90vw)}
 <div id="msg" role="status"></div>
 <div id="bar" class="off"><button id="up" aria-label="올려"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z" fill="currentColor"/></svg></button><button id="down" aria-label="내려"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 3 4h18z" fill="currentColor"/></svg></button></div>
 </div></div></main>
-<footer>© FiveFeverFiber<br>2027-01-02 · ver.3.5</footer>
+<footer>© FiveFeverFiber<br>2027-01-02 · ver.3.6</footer>
 <dialog id="dlg"><form method="dialog">방향 <select id="sel"><option>RS</option><option>WS</option></select> <button value="ok">저장</button> <button value="no">취소</button></form></dialog>
 <script id="saved" type="application/json"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -456,7 +457,7 @@ $('file').onchange=e=>pick(e,false);$('hfile').onchange=e=>pick(e,true);
 $('save').onclick=()=>{
   if(!S)return say('저장할 도안이 없어요');
   const day=stamp().slice(0,10);
-  S.vn=Math.max(saved.d===day?saved.n:0,S.vd===day?S.vn:0,day==='2027.01.02'?5:0)+1;S.vd=day;saved={d:day,n:S.vn};
+  S.vn=Math.max(saved.d===day?saved.n:0,S.vd===day?S.vn:0,day==='2027.01.02'?6:0)+1;S.vd=day;saved={d:day,n:S.vn};
   S.keepOn=true;S.t=Date.now();autoSave();
   const json=JSON.stringify(S).replace(/</g,'\\u003c');
   const out=SRC.replace(/(<script id="saved" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
