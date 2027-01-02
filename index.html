@@ -164,7 +164,7 @@ dialog{max-width:min(320px,90vw)}
 <div id="msg" role="status"></div>
 <div id="bar" class="off"><button id="up" aria-label="올려"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z" fill="currentColor"/></svg></button><button id="down" aria-label="내려"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 3 4h18z" fill="currentColor"/></svg></button></div>
 </div></div></main>
-<footer>© FiveFeverFiber<br>2027-01-02 · ver.3.4</footer>
+<footer>© FiveFeverFiber<br>2027-01-02 · ver.3.5</footer>
 <dialog id="dlg"><form method="dialog">방향 <select id="sel"><option>RS</option><option>WS</option></select> <button value="ok">저장</button> <button value="no">취소</button></form></dialog>
 <script id="saved" type="application/json"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -443,7 +443,7 @@ async function pick(e,isHtml){
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
     if(isHtml){const s=load(await f.text());s.mode=s.mode||'chart';
-      if(slots[s.mode]&&!await ask('해당 탭의 현재 기록을 지우고 불러올까요?'))return;manualOff();s.keepOn=true;await open(s);autoSave()}
+      if(slots[s.mode]&&!await ask('해당 탭의 현재 기록을 지우고 불러올까요?'))return;manualOff();s.keepOn=true;s.fname=f.name;await open(s);autoSave()}
     else{
       if(S&&!await ask('이 탭의 기록을 지우고 새 도안을 열까요? 필요하면 먼저 HTML로 저장하세요.'))return;
       const data=await new Promise((res,j)=>{const q=new FileReader();q.onload=()=>res(q.result);q.onerror=j;q.readAsDataURL(f)});
@@ -456,7 +456,7 @@ $('file').onchange=e=>pick(e,false);$('hfile').onchange=e=>pick(e,true);
 $('save').onclick=()=>{
   if(!S)return say('저장할 도안이 없어요');
   const day=stamp().slice(0,10);
-  S.vn=Math.max(saved.d===day?saved.n:0,S.vd===day?S.vn:0,day==='2027.01.02'?4:0)+1;S.vd=day;saved={d:day,n:S.vn};
+  S.vn=Math.max(saved.d===day?saved.n:0,S.vd===day?S.vn:0,day==='2027.01.02'?5:0)+1;S.vd=day;saved={d:day,n:S.vn};
   S.keepOn=true;S.t=Date.now();autoSave();
   const json=JSON.stringify(S).replace(/</g,'\\u003c');
   const out=SRC.replace(/(<script id="saved" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
@@ -499,6 +499,8 @@ $('mic').onclick=()=>{
 };
 // 저장한 HTML을 직접 열었을 때만 안의 기록을 복원
 (()=>{let a=null;try{a=load(SRC)}catch(e){}
+  const own=decodeURIComponent(location.pathname.split('/').pop()||'');
+  if(a&&/\.html?$/i.test(own))a.fname=own;
   showTab(a?.mode||'chart');restore(a).then(ok=>{if(!ok&&a)open(a)});
 })();
 </script>
